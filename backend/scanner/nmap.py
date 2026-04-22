@@ -2,6 +2,8 @@ import subprocess
 
 def run_nmap(target):
     try:
+        target = target.replace("http://", "").replace("https://", "").strip("/")
+
         result = subprocess.run(
             ["nmap", "-sV", target],
             capture_output=True,
