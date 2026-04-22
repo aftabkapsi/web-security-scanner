@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Web Security Scanner</title>
+    <style>
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: Arial;
+            text-align: center;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #22c55e;
+        }
+
+        input {
+            padding: 10px;
+            width: 300px;
+            border-radius: 5px;
+            border: none;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #22c55e;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #16a34a;
+        }
+
+        .card {
+            background: #1e293b;
+            margin: 20px auto;
+            padding: 20px;
+            width: 80%;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        pre {
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🔐 Web Security Scanner</h1>
+
+<input id="url" placeholder="Enter target URL">
+<button onclick="scan()">Scan</button>
+
+<div id="results"></div>
+
+<script>
+function scan() {
+    const url = document.getElementById("url").value;
+
+    document.getElementById("results").innerHTML = "⏳ Scanning...";
+
+    fetch("/scan", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ url: url })
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("results").innerHTML = `
+            <div class="card">
+                <h2>🟢 Nmap Result</h2>
+                <pre>${data.nmap}</pre>
+            </div>
+
+            <div class="card">
+                <h2>🔵 Nikto Result</h2>
+                <pre>${data.nikto}</pre>
+            </div>
+
+            <div class="card">
+                <h2>🟣 ZAP Result</h2>
+                <pre>${data.zap}</pre>
+            </div>
+        `;
+    });
+}
+</script>
+
+</body>
+</html>
