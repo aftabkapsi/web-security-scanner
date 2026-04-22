@@ -70,19 +70,31 @@ function scan() {
     })
     .then(res => res.json())
     .then(data => {
+
+        function classify(text) {
+            if (!text) return "🟢 Low";
+            text = text.toLowerCase();
+
+            if (text.includes("critical") || text.includes("vulnerable") || text.includes("exploit"))
+                return "🔴 High";
+            if (text.includes("warning") || text.includes("outdated"))
+                return "🟠 Medium";
+            return "🟢 Low";
+        }
+
         document.getElementById("results").innerHTML = `
             <div class="card">
-                <h2>🟢 Nmap Result</h2>
+                <h2>Nmap (${classify(data.nmap)})</h2>
                 <pre>${data.nmap}</pre>
             </div>
 
             <div class="card">
-                <h2>🔵 Nikto Result</h2>
+                <h2>Nikto (${classify(data.nikto)})</h2>
                 <pre>${data.nikto}</pre>
             </div>
 
             <div class="card">
-                <h2>🟣 ZAP Result</h2>
+                <h2>ZAP</h2>
                 <pre>${data.zap}</pre>
             </div>
         `;

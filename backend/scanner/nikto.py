@@ -2,6 +2,9 @@ import subprocess
 
 def run_nikto(target):
     try:
+        if not target.startswith("http"):
+            target = "http://" + target
+
         result = subprocess.run(
             ["nikto", "-h", target],
             capture_output=True,
