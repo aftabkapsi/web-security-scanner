@@ -58,46 +58,68 @@
 <div id="results"></div>
 
 <script>
-function scan() {
-    const url = document.getElementById("url").value;
+function appendResult(title, risk, text) {
+    const card = document.createElement("div");
+    card.className = "card";
 
-    document.getElementById("results").innerHTML = "⏳ Scanning...";
+    const heading = document.createElement("h2");
+    heading.textContent = risk ? `${title} (${risk})` : title;
+
+    const output = document.createElement("pre");
+    output.textContent = text || "No output.";
+
+    card.append(heading, output);
+    document.getElementById("results").appendChild(card);
+}
+
+function scan() {
+    const url = document.getElementById("url").value.trim();
+    const results = document.getElementById("results");
+    const button = document.querySelector("button");
+
+    if (!url) {
+        results.textContent = "Enter a target URL first.";
+        return;
+    }
+
+    button.disabled = true;
+    results.textContent = "Scanning... this can take about 30 seconds.";
 
     fetch("/scan", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({ url: url })
     })
-    .then(res => res.json())
+    .then(async res => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Scan failed");
+        return data;
+    })
     .then(data => {
 
         function classify(text) {
-            if (!text) return "🟢 Low";
+            if (!text) return "No data";
             text = text.toLowerCase();
 
+            if (text.includes("error:") || text.includes("timed out") || text.includes("skipped"))
+                return "Incomplete";
             if (text.includes("critical") || text.includes("vulnerable") || text.includes("exploit"))
-                return "🔴 High";
+                return "High";
             if (text.includes("warning") || text.includes("outdated"))
-                return "🟠 Medium";
-            return "🟢 Low";
+                return "Medium";
+            return "Low";
         }
 
-        document.getElementById("results").innerHTML = `
-            <div class="card">
-                <h2>Nmap (${classify(data.nmap)})</h2>
-                <pre>${data.nmap}</pre>
-            </div>
-
-            <div class="card">
-                <h2>Nikto (${classify(data.nikto)})</h2>
-                <pre>${data.nikto}</pre>
-            </div>
-
-            <div class="card">
-                <h2>ZAP</h2>
-                <pre>${data.zap}</pre>
-            </div>
-        `;
+        results.textContent = "";
+        appendResult("Nmap", classify(data.nmap), data.nmap);
+        appendResult("Nikto", classify(data.nikto), data.nikto);
+        appendResult("ZAP", classify(data.zap), data.zap);
+    })
+    .catch(error => {
+        results.textContent = error.message;
+    })
+    .finally(() => {
+        button.disabled = false;
     });
 }
 </script>
