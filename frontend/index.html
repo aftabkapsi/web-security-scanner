@@ -1,128 +1,998 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Web Security Scanner</title>
     <style>
+        :root {
+            --bg: #f5f7fb;
+            --panel: #ffffff;
+            --panel-soft: #f9fbff;
+            --ink: #101828;
+            --muted: #64748b;
+            --line: #d9e2ef;
+            --line-strong: #c5d1e0;
+            --brand: #116d6e;
+            --brand-dark: #0b5254;
+            --ok: #12805c;
+            --warn: #b25e09;
+            --danger: #bf2b2b;
+            --info: #2667b8;
+            --shadow: 0 18px 45px rgba(16, 24, 40, 0.08);
+            --radius: 8px;
+            --mono-bg: #0b1220;
+            --mono-ink: #dbeafe;
+        }
+
+        [data-theme="dark"] {
+            --bg: #0b111e;
+            --panel: #131c2e;
+            --panel-soft: #192339;
+            --ink: #f3f6fc;
+            --muted: #94a3b8;
+            --line: #29354f;
+            --line-strong: #3b4b6b;
+            --brand: #20b2aa;
+            --brand-dark: #37c8c0;
+            --ok: #14b8a6;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+            --mono-bg: #070c14;
+            --mono-ink: #93c5fd;
+        }
+
+        .theme-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--panel);
+            color: var(--ink);
+            cursor: pointer;
+            font-size: 18px;
+            box-shadow: var(--shadow);
+            transition: background 0.2s, color 0.2s;
+        }
+        .theme-toggle-btn:hover {
+            background: var(--panel-soft);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            background: #0f172a;
-            color: white;
-            font-family: Arial;
-            text-align: center;
-            padding: 30px;
+            min-height: 100vh;
+            margin: 0;
+            background:
+                linear-gradient(180deg, #eaf2f7 0, rgba(234, 242, 247, 0) 330px),
+                var(--bg);
+            color: var(--ink);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        .shell {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 26px 0 42px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 14px 0 22px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .mark {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            place-items: center;
+            border: 1px solid rgba(17, 109, 110, 0.25);
+            border-radius: var(--radius);
+            background: #e3f3f2;
+            color: var(--brand-dark);
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        h1,
+        h2,
+        h3,
+        p {
+            margin: 0;
         }
 
         h1 {
-            color: #22c55e;
+            font-size: clamp(24px, 3vw, 36px);
+            line-height: 1.05;
+            letter-spacing: 0;
+        }
+
+        .subtitle {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 34px;
+            padding: 7px 11px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.76);
+            color: var(--muted);
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--muted);
+        }
+
+        .dot.ready {
+            background: var(--ok);
+        }
+
+        .dot.warn {
+            background: var(--warn);
+        }
+
+        .scan-panel {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 18px;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--panel);
+            box-shadow: var(--shadow);
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            color: #344054;
+            font-size: 13px;
+            font-weight: 700;
         }
 
         input {
-            padding: 10px;
-            width: 300px;
-            border-radius: 5px;
-            border: none;
+            width: 100%;
+            height: 48px;
+            padding: 0 14px;
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius);
+            background: var(--panel-soft);
+            color: var(--ink);
+            outline: none;
         }
 
-        button {
-            padding: 10px 20px;
-            background: #22c55e;
-            border: none;
-            border-radius: 5px;
+        input:focus {
+            border-color: var(--brand);
+            box-shadow: 0 0 0 4px rgba(17, 109, 110, 0.14);
+        }
+
+        .scan-button {
+            align-self: end;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-width: 148px;
+            height: 48px;
+            padding: 0 18px;
+            border: 0;
+            border-radius: var(--radius);
+            background: var(--brand);
+            color: #fff;
             cursor: pointer;
+            font-weight: 800;
+            box-shadow: 0 12px 24px rgba(17, 109, 110, 0.2);
         }
 
-        button:hover {
-            background: #16a34a;
+        .scan-button:hover {
+            background: var(--brand-dark);
         }
 
-        .card {
-            background: #1e293b;
-            margin: 20px auto;
-            padding: 20px;
-            width: 80%;
-            border-radius: 10px;
-            text-align: left;
+        .scan-button:disabled {
+            cursor: progress;
+            opacity: 0.72;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 310px minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel {
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--panel);
+            box-shadow: var(--shadow);
+        }
+
+        .tools-panel {
+            padding: 16px;
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            font-size: 16px;
+        }
+
+        .tool-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .tool-row {
+            display: grid;
+            gap: 4px;
+            padding: 12px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--panel-soft);
+        }
+
+        .tool-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .tool-name {
+            font-weight: 800;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 24px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .badge.low,
+        .badge.ready {
+            background: #e7f7ef;
+            color: var(--ok);
+        }
+
+        .badge.medium,
+        .badge.incomplete {
+            background: #fff1df;
+            color: var(--warn);
+        }
+
+        .badge.high,
+        .badge.missing {
+            background: #ffe8e8;
+            color: var(--danger);
+        }
+
+        .badge.info {
+            background: #e9f1ff;
+            color: var(--info);
+        }
+
+        .badge.neutral {
+            background: #eef2f7;
+            color: #475467;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .metric {
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--panel);
+            box-shadow: var(--shadow);
+        }
+
+        .metric-label {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            margin-top: 6px;
+            font-size: 24px;
+            font-weight: 850;
+        }
+
+        .results-stack {
+            display: grid;
+            gap: 14px;
+        }
+
+        .empty-state {
+            display: grid;
+            min-height: 330px;
+            place-items: center;
+            padding: 44px 22px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            display: grid;
+            width: 58px;
+            height: 58px;
+            place-items: center;
+            margin: 0 auto 16px;
+            border-radius: var(--radius);
+            background: #e3f3f2;
+            color: var(--brand-dark);
+            font-size: 28px;
+            font-weight: 900;
+        }
+
+        .empty-state h2 {
+            font-size: 20px;
+        }
+
+        .empty-state p {
+            max-width: 480px;
+            margin: 8px auto 0;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        .result-card {
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--panel);
+            box-shadow: var(--shadow);
+        }
+
+        .result-head {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 14px;
+            align-items: start;
+            padding: 16px;
+            border-bottom: 1px solid var(--line);
+            background: var(--panel-soft);
+        }
+
+        .result-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .result-title h3 {
+            font-size: 18px;
+        }
+
+        .result-meta {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .finding-list {
+            display: grid;
+            gap: 8px;
+            padding: 14px 16px 4px;
+        }
+
+        .finding {
+            display: grid;
+            grid-template-columns: 8px minmax(0, 1fr);
+            gap: 10px;
+            align-items: start;
+            padding: 10px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: #fff;
+        }
+
+        .finding::before {
+            content: "";
+            width: 8px;
+            height: 100%;
+            min-height: 28px;
+            border-radius: 999px;
+            background: var(--line-strong);
+        }
+
+        .finding.high::before {
+            background: var(--danger);
+        }
+
+        .finding.medium::before {
+            background: var(--warn);
+        }
+
+        .finding.low::before {
+            background: var(--ok);
+        }
+
+        .finding-title {
+            font-size: 14px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .finding-detail {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
+        details {
+            padding: 12px 16px 16px;
+        }
+
+        summary {
+            width: fit-content;
+            cursor: pointer;
+            color: var(--brand-dark);
+            font-size: 13px;
+            font-weight: 800;
         }
 
         pre {
+            max-height: 380px;
+            margin: 12px 0 0;
+            padding: 14px;
+            overflow: auto;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--mono-bg);
+            color: var(--mono-ink);
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+            font-size: 12px;
+            line-height: 1.55;
             white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .alert {
+            padding: 14px 16px;
+            border: 1px solid #ffd1d1;
+            border-radius: var(--radius);
+            background: #fff0f0;
+            color: var(--danger);
+            font-weight: 750;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.38);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 860px) {
+            .topbar,
+            .scan-panel,
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar {
+                display: grid;
+            }
+
+            .status-pill {
+                justify-self: start;
+            }
+
+            .scan-button {
+                width: 100%;
+            }
+
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 520px) {
+            .shell {
+                width: min(100% - 20px, 1180px);
+                padding-top: 14px;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .result-head {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
 <body>
+    <main class="shell">
+        <header class="topbar">
+            <div class="brand">
+                <div class="mark" aria-hidden="true">S</div>
+                <div>
+                    <h1>Web Security Scanner</h1>
+                    <p class="subtitle">Run Nmap, Nikto, and OWASP ZAP checks from one clean report view.</p>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle dark mode" onclick="toggleTheme()">🌓</button>
+                <div class="status-pill" id="overall-status">
+                    <span class="dot" id="overall-dot"></span>
+                    <span id="overall-text">Checking scanner tools</span>
+                </div>
+            </div>
+        </header>
 
-<h1>🔐 Web Security Scanner</h1>
+        <section class="scan-panel" aria-label="Start a scan">
+            <div class="input-wrap">
+                <label for="url">Target URL or hostname</label>
+                <input id="url" placeholder="https://example.com" autocomplete="url">
+            </div>
+            <button class="scan-button" id="scan-button" onclick="scan()">
+                <span id="button-icon">Run</span>
+                <span id="button-text">Start scan</span>
+            </button>
+        </section>
 
-<input id="url" placeholder="Enter target URL">
-<button onclick="scan()">Scan</button>
+        <section class="layout">
+            <aside class="panel tools-panel" aria-label="Scanner readiness">
+                <div class="panel-title">
+                    <h2>Scanner Tools</h2>
+                    <span class="badge neutral" id="tool-count">Checking</span>
+                </div>
+                <div class="tool-list" id="tool-status">
+                    <div class="tool-row">
+                        <div class="tool-top">
+                            <span class="tool-name">Loading</span>
+                            <span class="badge neutral">Status</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
 
-<div id="results"></div>
+            <section aria-live="polite">
+                <div class="summary-grid" id="summary" hidden></div>
+                <div id="results" class="panel empty-state">
+                    <div>
+                        <div class="empty-icon" aria-hidden="true">+</div>
+                        <h2>Ready for a professional scan report</h2>
+                        <p>Enter a target and start a scan. Results will be grouped by scanner with severity, concise findings, and expandable raw output for deeper review.</p>
+                    </div>
+                </div>
+            </section>
+        </section>
+    </main>
 
-<script>
-function appendResult(title, risk, text) {
-    const card = document.createElement("div");
-    card.className = "card";
+    <script>
+        const scannerLabels = {
+            nmap: "Nmap",
+            nikto: "Nikto",
+            zap: "OWASP ZAP"
+        };
 
-    const heading = document.createElement("h2");
-    heading.textContent = risk ? `${title} (${risk})` : title;
+        const severityRank = {
+            "Tool missing": 4,
+            "High": 3,
+            "Incomplete": 2,
+            "Medium": 2,
+            "Low": 1,
+            "No data": 0
+        };
 
-    const output = document.createElement("pre");
-    output.textContent = text || "No output.";
-
-    card.append(heading, output);
-    document.getElementById("results").appendChild(card);
-}
-
-function scan() {
-    const url = document.getElementById("url").value.trim();
-    const results = document.getElementById("results");
-    const button = document.querySelector("button");
-
-    if (!url) {
-        results.textContent = "Enter a target URL first.";
-        return;
-    }
-
-    button.disabled = true;
-    results.textContent = "Scanning... this can take about 30 seconds.";
-
-    fetch("/scan", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ url: url })
-    })
-    .then(async res => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Scan failed");
-        return data;
-    })
-    .then(data => {
+        function badgeClass(value) {
+            const normalized = String(value || "").toLowerCase().replace(/\s+/g, "-");
+            if (normalized.includes("missing") || normalized === "high") return "high";
+            if (normalized.includes("incomplete") || normalized === "medium") return "medium";
+            if (normalized === "low" || normalized === "ready") return "low";
+            return "neutral";
+        }
 
         function classify(text) {
             if (!text) return "No data";
-            text = text.toLowerCase();
+            const lower = text.toLowerCase();
 
-            if (text.includes("error:") || text.includes("timed out") || text.includes("skipped"))
+            if (lower.includes("built-in basic") || lower.includes("full scan is unavailable")) {
                 return "Incomplete";
-            if (text.includes("critical") || text.includes("vulnerable") || text.includes("exploit"))
+            }
+            if (lower.includes("not installed") || lower.includes("no such file") || lower.includes("can't open perl script")) {
+                return "Tool missing";
+            }
+            if (lower.includes("error:") || lower.includes("timed out") || lower.includes("failed") || lower.includes("traceback")) {
+                return "Incomplete";
+            }
+            if (lower.includes("critical") || lower.includes("vulnerable") || lower.includes("exploit") || lower.includes("xss") || lower.includes("sql injection")) {
                 return "High";
-            if (text.includes("warning") || text.includes("outdated"))
+            }
+            if (lower.includes("warning") || lower.includes("outdated") || lower.includes("medium") || lower.includes("misconfiguration")) {
                 return "Medium";
+            }
             return "Low";
         }
 
-        results.textContent = "";
-        appendResult("Nmap", classify(data.nmap), data.nmap);
-        appendResult("Nikto", classify(data.nikto), data.nikto);
-        appendResult("ZAP", classify(data.zap), data.zap);
-    })
-    .catch(error => {
-        results.textContent = error.message;
-    })
-    .finally(() => {
-        button.disabled = false;
-    });
-}
-</script>
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
 
+        function summarizeText(text, risk) {
+            if (!text || !text.trim()) {
+                return [{
+                    severity: "neutral",
+                    title: "No scanner output",
+                    detail: "The scanner finished without returning readable output."
+                }];
+            }
+
+            const importantWords = [
+                "critical", "high", "vulnerable", "exploit", "xss", "sql injection",
+                "warning", "outdated", "error", "failed", "timed out", "open", "found"
+            ];
+            const lines = text
+                .split(/\r?\n/)
+                .map(line => line.trim())
+                .filter(Boolean)
+                .filter(line => importantWords.some(word => line.toLowerCase().includes(word)))
+                .slice(0, 5);
+
+            if (!lines.length) {
+                const fallback = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).slice(0, 3);
+                lines.push(...fallback);
+            }
+
+            return lines.slice(0, 5).map((line, index) => ({
+                severity: badgeClass(risk),
+                title: index === 0 ? "Primary observation" : "Additional signal",
+                detail: line
+            }));
+        }
+
+        function renderSummary(results) {
+            const summary = document.getElementById("summary");
+            const risks = Object.values(results).map(classify);
+            const highest = risks.reduce((current, risk) => {
+                return severityRank[risk] > severityRank[current] ? risk : current;
+            }, "No data");
+            const completed = risks.filter(risk => !["Incomplete", "Tool missing", "No data"].includes(risk)).length;
+            const attention = risks.filter(risk => ["High", "Medium", "Incomplete", "Tool missing"].includes(risk)).length;
+
+            summary.hidden = false;
+            summary.innerHTML = `
+                <div class="metric">
+                    <div class="metric-label">Overall risk</div>
+                    <div class="metric-value">${escapeHtml(highest)}</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Scanners run</div>
+                    <div class="metric-value">${completed}/3</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Needs review</div>
+                    <div class="metric-value">${attention}</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Report status</div>
+                    <div class="metric-value">Ready</div>
+                </div>
+            `;
+        }
+
+        function appendResult(key, text) {
+            const results = document.getElementById("results");
+            const title = scannerLabels[key] || key;
+            const risk = classify(text);
+            const findings = summarizeText(text, risk);
+            const card = document.createElement("article");
+            card.className = "result-card";
+
+            card.innerHTML = `
+                <div class="result-head">
+                    <div>
+                        <div class="result-title">
+                            <h3>${escapeHtml(title)}</h3>
+                            <span class="badge ${badgeClass(risk)}">${escapeHtml(risk)}</span>
+                        </div>
+                        <p class="result-meta">${escapeHtml(findings.length)} highlighted ${findings.length === 1 ? "finding" : "findings"} from scanner output</p>
+                    </div>
+                    <span class="badge info">${escapeHtml(key.toUpperCase())}</span>
+                </div>
+                <div class="finding-list">
+                    ${findings.map(finding => `
+                        <div class="finding ${escapeHtml(finding.severity)}">
+                            <div>
+                                <div class="finding-title">${escapeHtml(finding.title)}</div>
+                                <div class="finding-detail">${escapeHtml(finding.detail)}</div>
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+                <details>
+                    <summary>View raw scanner output</summary>
+                    <pre>${escapeHtml(text || "No output.")}</pre>
+                </details>
+            `;
+
+            results.appendChild(card);
+        }
+
+        function setScanning(isScanning) {
+            const button = document.getElementById("scan-button");
+            const icon = document.getElementById("button-icon");
+            const text = document.getElementById("button-text");
+
+            button.disabled = isScanning;
+            icon.innerHTML = isScanning ? '<span class="spinner" aria-hidden="true"></span>' : "Run";
+            text.textContent = isScanning ? "Scanning" : "Start scan";
+        }
+
+        function renderLoading(message) {
+            document.getElementById("summary").hidden = true;
+            const results = document.getElementById("results");
+            results.className = "panel empty-state";
+            results.innerHTML = `
+                <div>
+                    <div class="empty-icon" aria-hidden="true"><span class="spinner"></span></div>
+                    <h2>${escapeHtml(message)}</h2>
+                    <p>Scanner tools are running in parallel. Keep this tab open while the report is prepared.</p>
+                </div>
+            `;
+        }
+
+        function renderError(message) {
+            document.getElementById("summary").hidden = true;
+            const results = document.getElementById("results");
+            results.className = "";
+            results.innerHTML = `<div class="alert">${escapeHtml(message)}</div>`;
+        }
+
+        function loadStatus() {
+            const status = document.getElementById("tool-status");
+            const overallDot = document.getElementById("overall-dot");
+            const overallText = document.getElementById("overall-text");
+            const toolCount = document.getElementById("tool-count");
+
+            if (window.location.protocol === "file:") {
+                status.innerHTML = `
+                    <div class="tool-row">
+                        <div class="tool-top">
+                            <span class="tool-name">Frontend</span>
+                            <span class="badge missing">Offline</span>
+                        </div>
+                    </div>
+                `;
+                overallText.textContent = "Backend unavailable";
+                overallDot.className = "dot warn";
+                toolCount.textContent = "Offline";
+                return;
+            }
+
+            fetch("/status")
+                .then(res => {
+                    if (!res.ok) throw new Error(`Status check failed with HTTP ${res.status}`);
+                    return res.json();
+                })
+                .then(data => {
+                    const tools = Object.values(data);
+                    const ready = tools.filter(tool => tool.available).length;
+                    const total = tools.length;
+                    toolCount.textContent = `${ready}/${total} ready`;
+                    overallText.textContent = ready === total ? "All scanners ready" : `${ready}/${total} scanners ready`;
+                    overallDot.className = ready === total ? "dot ready" : "dot warn";
+
+                    status.innerHTML = tools.map(tool => {
+                        const state = tool.available ? "Ready" : "Missing";
+                        const checkboxId = `chk-${tool.name.toLowerCase().replace(/\s+/g, "")}`;
+                        const isChecked = tool.available ? "checked" : "";
+                        const isDisabled = tool.available ? "" : "disabled";
+                        const scannerName = tool.name.toLowerCase().includes("zap") ? "zap" : tool.name.toLowerCase();
+                        return `
+                            <div class="tool-row">
+                                <div class="tool-top">
+                                    <label style="display: flex; align-items: center; gap: 8px; margin: 0; cursor: ${tool.available ? 'pointer' : 'not-allowed'}; color: var(--ink);">
+                                        <input type="checkbox" id="${checkboxId}" ${isChecked} ${isDisabled} data-scanner="${scannerName}" style="width: auto; height: auto; margin: 0; cursor: pointer;">
+                                        <span class="tool-name">${escapeHtml(tool.name)}</span>
+                                    </label>
+                                    <span class="badge ${tool.available ? "ready" : "missing"}">${state}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+                })
+                .catch(error => {
+                    toolCount.textContent = "Error";
+                    overallText.textContent = "Status check failed";
+                    overallDot.className = "dot warn";
+                    status.innerHTML = `
+                        <div class="tool-row">
+                        <div class="tool-top">
+                            <span class="tool-name">Status API</span>
+                            <span class="badge missing">Error</span>
+                        </div>
+                    </div>
+                `;
+                });
+        }
+
+        let currentScanId = null;
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute("data-theme", theme);
+            localStorage.setItem("theme", theme);
+            const toggleBtn = document.getElementById("theme-toggle");
+            if (toggleBtn) {
+                toggleBtn.textContent = theme === "dark" ? "☀️" : "🌓";
+            }
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
+            const newTheme = currentTheme === "dark" ? "light" : "dark";
+            applyTheme(newTheme);
+        }
+
+        const savedTheme = localStorage.getItem("theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        applyTheme(savedTheme);
+
+        function cancelScan() {
+            if (!currentScanId) return;
+            renderLoading("Cancelling scan...");
+            fetch("/cancel", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ scan_id: currentScanId })
+            })
+            .then(res => res.json())
+            .then(data => {
+                renderError("Scan was cancelled by the user.");
+            })
+            .catch(error => {
+                renderError("Failed to cancel scan: " + error.message);
+            })
+            .finally(() => {
+                setScanning(false);
+                currentScanId = null;
+            });
+        }
+
+        function renderLoading(message) {
+            document.getElementById("summary").hidden = true;
+            const results = document.getElementById("results");
+            results.className = "panel empty-state";
+            results.innerHTML = `
+                <div>
+                    <div class="empty-icon" aria-hidden="true"><span class="spinner"></span></div>
+                    <h2>${escapeHtml(message)}</h2>
+                    <p style="margin-bottom: 24px;">Scanner tools are running in parallel. Keep this tab open while the report is prepared.</p>
+                    <button class="scan-button" style="background: var(--danger); box-shadow: 0 12px 24px rgba(191, 43, 43, 0.2); width: auto; align-self: center;" onclick="cancelScan()">Cancel Scan</button>
+                </div>
+            `;
+        }
+
+        function scan() {
+            const url = document.getElementById("url").value.trim();
+            const results = document.getElementById("results");
+
+            if (!url) {
+                renderError("Enter a target URL or hostname first.");
+                return;
+            }
+
+            const selectedCheckboxElements = document.querySelectorAll('input[data-scanner]:checked');
+            const selectedScanners = Array.from(selectedCheckboxElements).map(el => el.getAttribute('data-scanner'));
+            
+            if (selectedScanners.length === 0) {
+                renderError("Please select at least one scanner tool to run.");
+                return;
+            }
+
+            const scanId = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Math.random().toString(36).substring(2, 15);
+            currentScanId = scanId;
+
+            setScanning(true);
+            renderLoading("Scanning target");
+
+            fetch("/scan", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ url: url, scanners: selectedScanners, scan_id: scanId })
+            })
+            .then(async res => {
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Scan failed");
+                return data;
+            })
+            .then(data => {
+                results.className = "results-stack";
+                results.innerHTML = "";
+                renderSummary(data);
+                selectedScanners.forEach(key => appendResult(key, data[key]));
+            })
+            .catch(error => {
+                renderError(error.message);
+            })
+            .finally(() => {
+                setScanning(false);
+                currentScanId = null;
+            });
+        }
+
+        document.getElementById("url").addEventListener("keydown", event => {
+            if (event.key === "Enter") {
+                scan();
+            }
+        });
+
+        loadStatus();
+    </script>
 </body>
 </html>
